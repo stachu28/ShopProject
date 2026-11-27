@@ -75,6 +75,8 @@ class OrderProcessingTest {
         assertTrue(asyncResults.stream().allMatch(OrderResult::isSuccess));
         assertEquals(0, syncProduct.getQuantity());
         assertEquals(0, asyncProduct.getQuantity());
-        assertTrue(asyncTime < syncTime);
+        assertTrue(asyncTime * 2 < syncTime,
+                "async should be at least 2x faster: sync=" + syncTime / 1_000_000 + " ms, async="
+                        + asyncTime / 1_000_000 + " ms");
     }
 }
