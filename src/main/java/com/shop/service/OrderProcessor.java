@@ -36,7 +36,12 @@ public class OrderProcessor {
         this.orderRepository = Objects.requireNonNull(orderRepository, "Order Repository cannot be null");
     }
 
-    /** Processes orders in parallel on a thread pool; faster than the sync version. */
+    /**
+     * Processes orders one by one in the calling thread.
+     *
+     * @return one result per order, in the same order as {@code orders};
+     *         a failed order does not stop the others, its result holds the cause
+     */
     public List<OrderResult> processOrdersSync(List<Order> orders) {
         Objects.requireNonNull(orders, "Orders cannot be null");
         return orders.stream()
@@ -44,6 +49,12 @@ public class OrderProcessor {
                 .toList();
     }
 
+    /**
+     * Processes orders in parallel on a pool of 10 threads and waits for all of them.
+     *
+     * @return one result per order, in the same order as {@code orders};
+     *         a failed order does not stop the others, its result holds the cause
+     */
     public List<OrderResult> processOrdersAsync(List<Order> orders) {
         Objects.requireNonNull(orders, "Orders cannot be null");
         ExecutorService executor = Executors.newFixedThreadPool(THREADS_COUNT);
