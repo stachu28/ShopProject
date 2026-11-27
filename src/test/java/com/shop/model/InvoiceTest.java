@@ -92,4 +92,15 @@ public class InvoiceTest {
         assertEquals(2, invoice.vatAmount().scale());
         assertEquals(2, invoice.grossAmount().scale());
     }
+
+
+    @Test
+    @DisplayName("Discount amount is rounded half up and reduces net amount")
+    void discountAmountIsRounded() {
+        Order order = orderWithTotal("5000.05");
+        Invoice invoice = new Invoice("INV/1", order, new Discount(new BigDecimal("0.10"), "Order over 5000"));
+
+        assertEquals(new BigDecimal("500.01"), invoice.discountAmount());
+        assertEquals(new BigDecimal("4500.04"), invoice.netAmount());
+    }
 }

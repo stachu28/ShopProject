@@ -4,7 +4,6 @@ import com.shop.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.Map;
@@ -53,11 +52,19 @@ class DiscountServiceTest {
     }
 
     @Test
-    @DisplayName("No discount below 5000")
-    void noDiscountBelowFirstThreshold() {
-        Discount discount = discountService.calculateDiscount(orderWithTotal("4999.99"));
+    @DisplayName("Discount rate grows with order total")
+    void discountGrowsWithOrderTotal() {
+        assertAll(
+                () -> assertRate("4999.99", "0.00"),
+                () -> assertRate("5000.00", "0.10"),
+                () -> assertRate("9999.99", "0.10"),
+                () -> assertRate("10000.00", "0.20")
+        );
+    }
 
-        assertEquals(0, BigDecimal.ZERO.compareTo(discount.discountRate()));
-        assertEquals("No discount", discount.reason());
+    private void assertRate(String total, String expectedRate) {
+        Discount discount = discountService.calculateDiscount(orderWithTotal(total));
+        assertEquals(0, new BigDecimal(expectedRate).compareTo(discount.discountRate()),
+                "total " + total);
     }
 }
