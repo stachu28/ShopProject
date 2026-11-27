@@ -59,18 +59,20 @@ class OrderProcessingTest {
         List<Order> asyncOrders = newOrders(asyncProduct);
 
         long start = System.nanoTime();
-        List<Invoice> syncInvoices = syncProcessor.processOrdersSync(syncOrders);
+        List<OrderResult> syncResults = syncProcessor.processOrdersSync(syncOrders);
         long syncTime = System.nanoTime() - start;
 
         start = System.nanoTime();
-        List<Invoice> asyncInvoices = asyncProcessor.processOrdersAsync(asyncOrders);
+        List<OrderResult> asyncResults = asyncProcessor.processOrdersAsync(asyncOrders);
         long asyncTime = System.nanoTime() - start;
 
         System.out.printf("SYNC:  %.2f s%n", syncTime / 1_000_000_000.0);
         System.out.printf("ASYNC: %.2f s%n", asyncTime / 1_000_000_000.0);
 
-        assertEquals(ORDERS_COUNT, syncInvoices.size());
-        assertEquals(ORDERS_COUNT, asyncInvoices.size());
+        assertEquals(ORDERS_COUNT, syncResults.size());
+        assertEquals(ORDERS_COUNT, asyncResults.size());
+        assertTrue(syncResults.stream().allMatch(OrderResult::isSuccess));
+        assertTrue(asyncResults.stream().allMatch(OrderResult::isSuccess));
         assertEquals(0, syncProduct.getQuantity());
         assertEquals(0, asyncProduct.getQuantity());
         assertTrue(asyncTime < syncTime);

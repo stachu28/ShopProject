@@ -1,5 +1,6 @@
 package com.shop.service;
 
+import com.shop.exceptions.OrderProcessingException;
 import com.shop.exceptions.OutOfStockException;
 import com.shop.exceptions.ProductNotFoundException;
 import com.shop.model.Invoice;
@@ -36,19 +37,19 @@ public class OrderProcessor {
     }
 
     /** Processes orders in parallel on a thread pool; faster than the sync version. */
-    public List<Invoice> processOrdersSync(List<Order> orders) {
+    public List<OrderResult> processOrdersSync(List<Order> orders) {
         Objects.requireNonNull(orders, "Orders cannot be null");
         return orders.stream()
-                .map(this::processOrder)
+                .map(this::processSafely)
                 .toList();
     }
 
-    public List<Invoice> processOrdersAsync(List<Order> orders) {
+    public List<OrderResult> processOrdersAsync(List<Order> orders) {
         Objects.requireNonNull(orders, "Orders cannot be null");
         ExecutorService executor = Executors.newFixedThreadPool(THREADS_COUNT);
         try {
-            List<CompletableFuture<Invoice>> futures = orders.stream()
-                    .map(order -> CompletableFuture.supplyAsync(() -> processOrder(order), executor))
+            List<CompletableFuture<OrderResult>> futures = orders.stream()
+                    .map(order -> CompletableFuture.supplyAsync(() -> processSafely(order), executor))
                     .toList();
             return futures.stream()
                     .map(CompletableFuture::join)
@@ -67,7 +68,7 @@ public class OrderProcessor {
     public Invoice processOrder(Order order) {
         Objects.requireNonNull(order, "Order cannot be null");
 
-        simulateLongOrderProcessing();
+        simulateLongOrderProcessing(order);
 
         synchronized (stockLock) {
             Map<Product, Integer> reservations = reserveStock(order);
@@ -82,12 +83,22 @@ public class OrderProcessor {
         }
     }
 
-    private void simulateLongOrderProcessing() {
+    private OrderResult processSafely(Order order) {
+        try {
+            return OrderResult.success(order, processOrder(order));
+        } catch (OrderProcessingException e) {
+            return OrderResult.failed(e);
+        } catch (RuntimeException e) {
+            return OrderResult.failed(new OrderProcessingException(order, "Order processing failed", e));
+        }
+    }
+
+    private void simulateLongOrderProcessing(Order order) {
         try {
             Thread.sleep(ThreadLocalRandom.current().nextInt(100, 201));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Processing interrupted", e);
+            throw new OrderProcessingException(order, "Order processing interrupted", e);
         }
     }
 

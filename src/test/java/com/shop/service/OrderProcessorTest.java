@@ -1,5 +1,6 @@
 package com.shop.service;
 
+import com.shop.exceptions.OrderProcessingException;
 import com.shop.exceptions.OutOfStockException;
 import com.shop.exceptions.ProductNotFoundException;
 import com.shop.model.*;
@@ -14,8 +15,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -152,5 +155,49 @@ public class OrderProcessorTest {
         assertThrows(RuntimeException.class, () -> orderProcessor.processOrder(order));
         assertEquals(10, product.getQuantity(), "stock must not be decreased");
         verify(productRepository, never()).save(any());
+    }
+
+
+    @Test
+    @DisplayName("processOrdersSync continues after a failed order")
+    void syncContinuesAfterFailedOrder() {
+        assertFailedOrderDoesNotStopOthers(orderProcessor::processOrdersSync);
+    }
+
+    @Test
+    @DisplayName("processOrdersAsync continues after a failed order")
+    void asyncContinuesAfterFailedOrder() {
+        assertFailedOrderDoesNotStopOthers(orderProcessor::processOrdersAsync);
+    }
+
+    private void assertFailedOrderDoesNotStopOthers(Function<List<Order>, List<OrderResult>> process) {
+        Product product = new Electronics(1L, "X", new BigDecimal("10.00"), 1);
+        Order tooBig = orderWith(Map.of(product, 5));
+        Order ok = orderWith(Map.of(product, 1));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(invoiceGenerator.generate(ok)).thenReturn(new Invoice("INV/1", ok, NO_DISCOUNT));
+
+        List<OrderResult> results = process.apply(List.of(tooBig, ok));
+
+        assertEquals(2, results.size());
+        assertFalse(results.get(0).isSuccess());
+        assertSame(tooBig, results.get(0).failure().getOrder());
+        assertInstanceOf(OutOfStockException.class, results.get(0).failure().getCause());
+        assertTrue(results.get(1).isSuccess());
+        assertSame(ok, results.get(1).order());
+    }
+
+    @Test
+    @DisplayName("processOrder wraps interruption and keeps interrupt flag")
+    void processOrderWrapsInterruption() {
+        Order order = orderWith(Map.of(new Electronics(1L, "X", new BigDecimal("10.00"), 10), 1));
+
+        Thread.currentThread().interrupt();
+        OrderProcessingException e = assertThrows(OrderProcessingException.class,
+                () -> orderProcessor.processOrder(order));
+
+        assertTrue(Thread.interrupted());
+        assertSame(order, e.getOrder());
+        assertInstanceOf(InterruptedException.class, e.getCause());
     }
 }
