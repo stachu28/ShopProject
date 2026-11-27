@@ -64,4 +64,27 @@ public class SmartphoneTest {
         assertThrows(IllegalArgumentException.class, () -> phone.addAccessory(headphones));
         assertTrue(phone.getAccessories().isEmpty());
     }
+
+    @Test
+    @DisplayName("getAccessories returns list that cannot be modified")
+    void getAccessoriesCannotBeModified() {
+        Smartphone phone = createSmartphone();
+        Electronics headphones = new Electronics(20L, "Headphones", new BigDecimal("199.99"), 1);
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> phone.getAccessories().add(headphones));
+        assertTrue(phone.getAccessories().isEmpty());
+    }
+
+    @Test
+    @DisplayName("getAccessories returns copy, not live list")
+    void getAccessoriesReturnsCopy() {
+        Smartphone phone = createSmartphone();
+        List<Product> before = phone.getAccessories();
+
+        phone.addAccessory(new Accessory(10L, "Charger", new BigDecimal("149.99"), 1));
+
+        assertTrue(before.isEmpty());
+        assertEquals(1, phone.getAccessories().size());
+    }
 }

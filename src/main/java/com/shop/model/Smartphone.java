@@ -45,6 +45,10 @@ public class Smartphone extends Product {
         accessories.add(accessory);
     }
 
+    public List<Product> getAccessories() {
+        return List.copyOf(accessories);
+    }
+
     @Override
     public ProductType getType() {
         return ProductType.SMARTPHONE;
