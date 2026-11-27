@@ -10,7 +10,6 @@ import java.math.RoundingMode;
  */
 public record Invoice(@NonNull String number, @NonNull Order order, @NonNull Discount discount) {
 
-    /** VAT rate in Poland (23%). */
     public static final BigDecimal VAT_RATE = new BigDecimal("0.23");
 
     public Invoice {

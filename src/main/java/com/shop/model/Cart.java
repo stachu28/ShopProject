@@ -7,9 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.math.RoundingMode;
 
-/**
- * Shopping cart that holds products and their quantities.
- */
 public class Cart {
 
     private final Map<Product, Integer> cartContent = new LinkedHashMap<>();

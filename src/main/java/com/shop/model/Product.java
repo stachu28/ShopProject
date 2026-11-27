@@ -5,9 +5,6 @@ import java.math.RoundingMode;
 
 import lombok.*;
 
-/**
- * Base class for all products sold in the shop.
- */
 @Getter
 @ToString
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
@@ -33,7 +30,6 @@ public abstract class Product {
         setQuantity(quantity);
     }
 
-    /** Returns the category of the product (computer, smartphone, etc.). */
     public abstract ProductType getType();
 
     /** Sets the price rounded to 2 decimals; negative values are rejected. */
